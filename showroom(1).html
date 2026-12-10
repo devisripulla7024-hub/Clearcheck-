@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AutoHub – Car Showroom Management</title>
+<meta name="claude:search" content="A car showroom management web app. Track vehicle inventory, mark cars as sold, view sales revenue on a dashboard, and manage customer leads through stages from new enquiry to closed deal. Works like a small dealership CRM and inventory tool, with light and dark themes.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f5f6f8;--surface:#fff;--text:#16181d;--muted:#667085;--accent:#e11d48;--on:#fff;--border:#e3e5ea;--ok:#15803d;--warn:#b45309}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1013;--surface:#171a1f;--text:#f2f3f5;--muted:#9aa1ad;--accent:#fb4f73;--on:#0e1013;--border:#272b33;--ok:#4ade80;--warn:#fbbf24}}
+:root[data-theme="dark"]{--bg:#0e1013;--surface:#171a1f;--text:#f2f3f5;--muted:#9aa1ad;--accent:#fb4f73;--on:#0e1013;--border:#272b33;--ok:#4ade80;--warn:#fbbf24}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px 40px}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 0 10px;flex-wrap:wrap;gap:10px}
+.logo{font-weight:800;font-size:1.3rem}.logo span{color:var(--accent)}
+.tabs{display:flex;gap:6px;background:var(--surface);border:1px solid var(--border);padding:4px;border-radius:12px}
+.tabs button{border:0;background:none;color:var(--muted);padding:8px 14px;border-radius:9px;font:inherit;font-weight:600;cursor:pointer}
+.tabs button.on{background:var(--accent);color:var(--on)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+.stat,.box{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px}
+.stat b{display:block;font-size:1.6rem}.stat span{color:var(--muted);font-size:.85rem}
+h2{margin:18px 0 10px;font-size:1.15rem}
+.bar{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:.9rem}
+.bar i{display:block;height:10px;border-radius:6px;background:var(--accent)}
+.bar em{min-width:84px;font-style:normal;color:var(--muted)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+input,select{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:9px 12px;min-width:0}
+.tools input{flex:1;min-width:140px}
+.btn{font:inherit;font-weight:600;border:1px solid var(--accent);background:var(--accent);color:var(--on);border-radius:10px;padding:9px 16px;cursor:pointer}
+.btn.g{background:none;color:var(--accent)}
+.btn.sm{padding:4px 10px;font-size:.85rem}
+.scroll{overflow-x:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px}
+table{width:100%;border-collapse:collapse;min-width:640px}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--border);font-size:.92rem}
+th{color:var(--muted);font-weight:600;font-size:.8rem;text-transform:uppercase}
+tr:last-child td{border-bottom:0}
+.pill{padding:2px 10px;border-radius:99px;font-size:.8rem;font-weight:600;border:1px solid currentColor}
+.pill.a{color:var(--ok)}.pill.s{color:var(--muted)}.pill.r{color:var(--warn)}
+.act{display:flex;gap:6px}
+.empty{padding:26px;text-align:center;color:var(--muted)}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.ov.show{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;width:100%;max-width:380px;max-height:90vh;overflow:auto}
+.modal h3{margin:0 0 12px}
+.modal label{display:block;font-size:.85rem;color:var(--muted);margin:10px 0 4px}
+.modal input,.modal select{width:100%}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo">Auto<span>Hub</span> Showroom</div>
+  <div class="tabs" id="tabs">
+    <button data-t="dash" class="on">Dashboard</button><button data-t="inv">Inventory</button><button data-t="leads">Leads</button>
+  </div>
+</header>
+
+<main id="dash">
+  <div class="stats" id="stats"></div>
+  <div class="box"><h2 style="margin-top:0">Stock by brand</h2><div id="brands"></div></div>
+</main>
+
+<main id="inv" hidden>
+  <div class="tools">
+    <input id="q" placeholder="Search make, model, color…">
+    <select id="f"><option value="">All status</option><option>Available</option><option>Reserved</option><option>Sold</option></select>
+    <button class="btn" id="addCar">+ Add car</button>
+  </div>
+  <div class="scroll"><table><thead><tr><th>Vehicle</th><th>Year</th><th>Color</th><th>Price</th><th>Status</th><th></th></tr></thead><tbody id="cars"></tbody></table></div>
+</main>
+
+<main id="leads" hidden>
+  <div class="tools"><button class="btn" id="addLead">+ Add lead</button></div>
+  <div class="scroll"><table><thead><tr><th>Customer</th><th>Phone</th><th>Interested in</th><th>Stage</th><th></th></tr></thead><tbody id="ld"></tbody></table></div>
+</main>
+</div>
+
+<div class="ov" id="ov"><form class="modal" id="mf" onsubmit="return false"></form></div>
+
+<script>
+const KEY="autohub-showroom-v1";
+const STAGES=["New","Contacted","Test drive","Closed"];
+let S={cars:[
+{id:1,make:"Toyota",model:"Camry",year:2024,price:28500,color:"White",status:"Available"},
+{id:2,make:"BMW",model:"X5",year:2023,price:62000,color:"Black",status:"Available"},
+{id:3,make:"Honda",model:"Civic",year:2024,price:24900,color:"Blue",status:"Reserved"},
+{id:4,make:"Tesla",model:"Model 3",year:2025,price:41000,color:"Red",status:"Sold",buyer:"Maria Lopez"},
+{id:5,make:"Toyota",model:"RAV4",year:2024,price:33200,color:"Silver",status:"Available"},
+{id:6,make:"Ford",model:"Mustang",year:2023,price:39800,color:"Yellow",status:"Sold",buyer:"James Carter"}],
+leads:[{id:1,name:"Aisha Khan",phone:"555-0142",car:"BMW X5",stage:"Test drive"},
+{id:2,name:"Tom Becker",phone:"555-0177",car:"Honda Civic",stage:"Contacted"},
+{id:3,name:"Lena Park",phone:"555-0190",car:"Toyota RAV4",stage:"New"}]};
+try{const r=localStorage.getItem(KEY);if(r)S=JSON.parse(r)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>"$"+Number(n).toLocaleString("en-US");
+const nid=a=>a.reduce((m,x)=>Math.max(m,x.id),0)+1;
+
+function dash(){
+  const c=S.cars,sold=c.filter(x=>x.status=="Sold"),av=c.filter(x=>x.status=="Available");
+  const rev=sold.reduce((t,x)=>t+x.price,0),val=c.filter(x=>x.status!="Sold").reduce((t,x)=>t+x.price,0);
+  const open=S.leads.filter(l=>l.stage!="Closed").length;
+  const st=[[c.length,"Total vehicles"],[av.length,"Available"],[sold.length,"Sold"],[money(rev),"Revenue"],[money(val),"Stock value"],[open,"Open leads"]];
+  $("#stats").innerHTML=st.map(s=>`<div class="stat"><b>${s[0]}</b><span>${s[1]}</span></div>`).join("");
+  const m={};c.forEach(x=>m[x.make]=(m[x.make]||0)+1);
+  const mx=Math.max(1,...Object.values(m));
+  $("#brands").innerHTML=Object.entries(m).map(([k,v])=>`<div class="bar"><em>${esc(k)}</em><i style="width:${v/mx*60}%"></i><span>${v}</span></div>`).join("")||'<div class="empty">No cars yet</div>';
+}
+function inv(){
+  const q=$("#q").value.toLowerCase(),f=$("#f").value;
+  const rows=S.cars.filter(x=>(!f||x.status==f)&&(`${x.make} ${x.model} ${x.color}`).toLowerCase().includes(q));
+  const cls={Available:"a",Sold:"s",Reserved:"r"};
+  $("#cars").innerHTML=rows.map(x=>`<tr><td><b>${esc(x.make)} ${esc(x.model)}</b>${x.buyer?`<br><small style="color:var(--muted)">Buyer: ${esc(x.buyer)}</small>`:""}</td><td>${x.year}</td><td>${esc(x.color)}</td><td>${money(x.price)}</td><td><span class="pill ${cls[x.status]}">${x.status}</span></td><td><div class="act">${x.status=="Sold"?"":`<button class="btn sm g" data-a="rsv" data-id="${x.id}">${x.status=="Reserved"?"Release":"Reserve"}</button><button class="btn sm" data-a="sell" data-id="${x.id}">Sell</button>`}<button class="btn sm g" data-a="delc" data-id="${x.id}">Delete</button></div></td></tr>`).join("")||'<tr><td colspan="6" class="empty">No vehicles match.</td></tr>';
+}
+function leads(){
+  $("#ld").innerHTML=S.leads.map(l=>`<tr><td><b>${esc(l.name)}</b></td><td>${esc(l.phone)}</td><td>${esc(l.car)}</td><td><span class="pill ${l.stage=="Closed"?"a":"r"}">${l.stage}</span></td><td><div class="act">${l.stage=="Closed"?"":`<button class="btn sm" data-a="adv" data-id="${l.id}">Next stage</button>`}<button class="btn sm g" data-a="dell" data-id="${l.id}">Delete</button></div></td></tr>`).join("")||'<tr><td colspan="5" class="empty">No leads yet.</td></tr>';
+}
+const all=()=>{dash();inv();leads();save()};
+
+function modal(title,fields,ok,onSubmit){
+  $("#mf").innerHTML=`<h3>${title}</h3>`+fields.map(f=>`<label>${f.l}</label>`+(f.o?`<select name="${f.k}">${f.o.map(o=>`<option>${o}</option>`).join("")}</select>`:`<input name="${f.k}" type="${f.t||"text"}" ${f.r===false?"":"required"} ${f.v!=null?`value="${f.v}"`:""}>`)).join("")+`<div class="row"><button type="button" class="btn g" id="cx">Cancel</button><button class="btn" type="submit">${ok}</button></div>`;
+  $("#ov").classList.add("show");
+  $("#cx").onclick=close;
+  $("#mf").onsubmit=e=>{e.preventDefault();if(!$("#mf").reportValidity())return false;onSubmit(Object.fromEntries(new FormData($("#mf"))));close();all();return false};
+}
+const close=()=>$("#ov").classList.remove("show");
+$("#ov").onclick=e=>{if(e.target.id=="ov")close()};
+
+$("#tabs").onclick=e=>{const t=e.target.dataset.t;if(!t)return;
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b==e.target));
+  ["dash","inv","leads"].forEach(id=>$("#"+id).hidden=id!=t)};
+$("#q").oninput=inv;$("#f").onchange=inv;
+
+$("#addCar").onclick=()=>modal("Add vehicle",[{k:"make",l:"Make"},{k:"model",l:"Model"},{k:"year",l:"Year",t:"number",v:2025},{k:"price",l:"Price ($)",t:"number"},{k:"color",l:"Color"}],"Add car",d=>S.cars.unshift({id:nid(S.cars),make:d.make,model:d.model,year:+d.year,price:+d.price,color:d.color,status:"Available"}));
+$("#addLead").onclick=()=>modal("Add lead",[{k:"name",l:"Customer name"},{k:"phone",l:"Phone"},{k:"car",l:"Interested in"}],"Add lead",d=>S.leads.unshift({id:nid(S.leads),name:d.name,phone:d.phone,car:d.car,stage:"New"}));
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-a]");if(!b)return;
+  const id=+b.dataset.id,a=b.dataset.a,car=S.cars.find(x=>x.id==id),ld=S.leads.find(x=>x.id==id);
+  if(a=="rsv"){car.status=car.status=="Reserved"?"Available":"Reserved";all()}
+  if(a=="sell")modal(`Sell ${esc(car.make)} ${esc(car.model)}`,[{k:"buyer",l:"Buyer name"},{k:"price",l:"Sale price ($)",t:"number",v:car.price}],"Confirm sale",d=>{car.status="Sold";car.buyer=d.buyer;car.price=+d.price});
+  if(a=="delc"){S.cars=S.cars.filter(x=>x.id!=id);all()}
+  if(a=="adv"){ld.stage=STAGES[Math.min(3,STAGES.indexOf(ld.stage)+1)];all()}
+  if(a=="dell"){S.leads=S.leads.filter(x=>x.id!=id);all()}
+});
+all();
+</script>
+</body>
+</html>
